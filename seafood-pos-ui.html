@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Seafood Premium POS</title>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:'Prompt',sans-serif;
+background:linear-gradient(135deg,#e0f7ff,#d1fae5);
+color:#0f172a;
+overflow:hidden;
+}
+
+/* HEADER */
+
+header{
+background:linear-gradient(90deg,#0284c7,#14b8a6);
+color:white;
+padding:14px;
+display:flex;
+gap:10px;
+box-shadow:0 4px 12px rgba(0,0,0,.2);
+}
+
+.menu{
+background:rgba(255,255,255,.2);
+border:none;
+color:white;
+padding:8px 12px;
+border-radius:10px;
+cursor:pointer;
+transition:.2s;
+}
+
+.menu:hover{background:white;color:#0284c7}
+.active{background:white;color:#0284c7}
+
+/* LAYOUT */
+
+.layout{
+display:grid;
+grid-template-columns:2fr 1fr;
+gap:12px;
+padding:12px;
+height:calc(100vh - 60px);
+}
+
+/* PANELS */
+
+.panel{
+background:rgba(255,255,255,.85);
+border-radius:16px;
+padding:12px;
+box-shadow:0 10px 25px rgba(0,0,0,.08);
+overflow:auto;
+animation:fade .3s ease;
+}
+
+@keyframes fade{
+from{opacity:0;transform:translateY(10px)}
+to{opacity:1}
+}
+
+/* CATEGORY TABS */
+
+.tabs{
+display:flex;
+gap:6px;
+margin-bottom:10px;
+flex-wrap:wrap;
+}
+
+.tab{
+padding:6px 12px;
+border-radius:999px;
+background:#e0f2fe;
+cursor:pointer;
+transition:.2s;
+}
+
+.tab:hover{background:#bae6fd}
+.tab.active{background:#0284c7;color:white}
+
+/* GRID */
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+gap:10px;
+}
+
+.product{
+background:white;
+border-radius:14px;
+overflow:hidden;
+cursor:pointer;
+box-shadow:0 4px 10px rgba(0,0,0,.1);
+transition:.2s;
+}
+
+.product:hover{
+transform:translateY(-4px) scale(1.02);
+}
+
+.product:active{
+transform:scale(.97);
+}
+
+.product img{
+width:100%;
+height:110px;
+object-fit:cover;
+}
+
+.info{padding:6px;font-size:14px}
+.price{color:#0284c7;font-weight:600}
+
+/* CART */
+
+.cart-row{
+display:flex;
+justify-content:space-between;
+padding:6px 0;
+border-bottom:1px solid #e5e7eb;
+}
+
+.qty button{
+background:#14b8a6;
+border:none;
+color:white;
+border-radius:6px;
+padding:3px 7px;
+cursor:pointer;
+}
+
+.total{
+margin-top:10px;
+background:linear-gradient(90deg,#cffafe,#a7f3d0);
+padding:10px;
+border-radius:10px;
+font-weight:600;
+}
+
+.checkout{
+width:100%;
+margin-top:8px;
+padding:10px;
+background:linear-gradient(90deg,#0284c7,#14b8a6);
+border:none;
+color:white;
+border-radius:10px;
+cursor:pointer;
+}
+
+/* INPUT */
+
+input,select{
+width:100%;
+padding:7px;
+border-radius:8px;
+border:1px solid #cbd5e1;
+margin:4px 0;
+}
+
+.card{
+background:white;
+padding:10px;
+border-radius:12px;
+margin-bottom:8px;
+box-shadow:0 3px 8px rgba(0,0,0,.08);
+}
+
+.small{font-size:13px;color:#64748b}
+
+/* ===== SUCCESS ANIMATION ===== */
+
+.success-overlay{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,.5);
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:999;
+animation:fadeIn .3s;
+}
+
+.success-box{
+background:white;
+padding:40px;
+border-radius:20px;
+font-size:28px;
+font-weight:600;
+animation:pop .5s ease;
+box-shadow:0 20px 40px rgba(0,0,0,.3);
+}
+
+@keyframes pop{
+0%{transform:scale(.5);opacity:0}
+60%{transform:scale(1.1)}
+100%{transform:scale(1)}
+}
+
+@keyframes fadeIn{
+from{opacity:0}
+to{opacity:1}
+}
+
+.cash-box{
+margin-top:10px;
+background:#f0fdfa;
+padding:10px;
+border-radius:10px;
+border:1px solid #99f6e4;
+}
+
+.quick button{
+margin:3px;
+background:#0ea5e9;
+border:none;
+color:white;
+padding:5px 8px;
+border-radius:6px;
+cursor:pointer;
+}
+
+.change{
+margin-top:6px;
+font-weight:600;
+color:#065f46;
+}
+
+/* LOGIN OVERLAY */
+
+.login-overlay{
+position:fixed;
+inset:0;
+background:linear-gradient(135deg,#0284c7,#14b8a6);
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:9999;
+}
+
+.login-box{
+background:white;
+padding:30px;
+border-radius:16px;
+width:300px;
+box-shadow:0 10px 30px rgba(0,0,0,.3);
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+<!-- LOGIN -->
+
+<div v-if="!user" class="login-overlay">
+
+<div class="login-box">
+
+<h3>🔐 Login</h3>
+
+<input placeholder="Username" v-model="login.username">
+<input type="password" placeholder="Password" v-model="login.password">
+
+<button class="checkout" @click="loginUser">
+เข้าสู่ระบบ
+</button>
+
+<p class="small">
+owner-staff
+</p>
+
+</div>
+</div>
+
+<header v-if="user">
+<button class="menu" :class="{active:view==='pos'}" @click="view='pos'">🛒 POS</button>
+<button class="menu":class="{active:view==='manage'}"@click="view='manage'"v-if="isOwner">📦 สินค้า</button>
+<button class="menu":class="{active:view==='report'}"@click="view='report'"v-if="isOwner">📊 Dashboard</button>
+<button class="menu" @click="logout">Logout</button>
+</header>
+
+<!-- POS -->
+
+<div v-if="view==='pos'" class="layout">
+
+<div class="panel">
+
+<div class="tabs">
+<div class="tab"
+:class="{active:selectedCat==''}"
+@click="selectedCat=''">ทั้งหมด</div>
+
+<div class="tab"
+v-for="c in categories"
+:class="{active:selectedCat==c}"
+@click="selectedCat=c">{{c}}</div>
+
+<!-- SUCCESS POPUP -->
+<div v-if="successAnim" class="success-overlay">
+<div class="success-box">
+✅ ขายสำเร็จ!
+</div>
+</div>
+
+<!-- EDIT PRODUCT PANEL -->
+<div v-if="editProduct" class="success-overlay">
+
+<div class="panel" style="width:350px">
+
+<h3>แก้ไขสินค้า</h3>
+
+<input v-model="editProduct.name">
+<input v-model.number="editProduct.price">
+<input v-model.number="editProduct.stock">
+<input v-model="editProduct.img">
+
+<select v-model="editProduct.cat">
+<option v-for="c in categories">{{c}}</option>
+</select>
+
+<button class="checkout" @click="saveEdit">
+บันทึก
+</button>
+
+<button class="checkout"
+style="background:#ef4444"
+@click="editProduct=null">
+ยกเลิก
+</button>
+
+</div>
+</div>
+</div>
+
+<div class="grid">
+
+<div class="product"
+v-for="p in filtered"
+@click.right.prevent="isOwner && openEdit(p)"
+@click="addCart(p)">
+
+<img :src="p.img||'https://via.placeholder.com/150'">
+
+<div class="info">
+<b>{{p.name}}</b><br>
+<span class="price">฿{{p.price}}</span><br>
+<span class="small">เหลือ {{p.stock}}</span>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<h3>🛒 ตะกร้า</h3>
+
+<div v-if="cart.length==0" class="small">ยังไม่มีสินค้า</div>
+
+<div v-for="i in cart" class="cart-row">
+
+<span>{{i.name}} x {{i.qty}}</span>
+
+<div class="qty">
+<button @click="inc(i)">+</button>
+<button @click="dec(i)">-</button>
+</div>
+
+</div>
+
+<div class="total">รวม ฿{{total}}</div>
+<div class="cash-box">
+
+<label>รับเงิน</label>
+<input type="number" v-model.number="cash">
+
+<div class="quick">
+<button @click="addCash(20)">20</button>
+<button @click="addCash(50)">50</button>
+<button @click="addCash(100)">100</button>
+<button @click="addCash(500)">500</button>
+</div>
+
+<div class="change" v-if="cash>=total">
+เงินทอน: ฿{{change}}
+</div>
+
+<div class="small" v-else-if="cash>0">
+เงินไม่พอ
+</div>
+
+</div>
+
+<button v-if="cart.length"
+class="checkout"
+@click="checkout">
+ชำระเงิน
+</button>
+
+</div>
+
+</div>
+
+<!-- MANAGE -->
+
+<div v-if="view==='manage' && isOwner" class="panel">
+
+<h3>เพิ่มสินค้า</h3>
+
+<input v-model="form.name" placeholder="ชื่อ">
+<input v-model.number="form.price" placeholder="ราคา">
+<input v-model.number="form.stock" placeholder="สต๊อก">
+<input v-model="form.img" placeholder="URL รูป">
+
+<select v-model="form.cat">
+<option disabled value="">เลือกหมวด</option>
+<option v-for="c in categories">{{c}}</option>
+</select>
+
+<button class="checkout" @click="addProduct">เพิ่มสินค้า</button>
+
+<hr>
+
+<h3>หมวดสินค้า</h3>
+
+<input v-model="newCat" placeholder="เพิ่มหมวด">
+<button class="checkout" @click="addCat">เพิ่มหมวด</button>
+
+</div>
+
+<!-- REPORT -->
+<div v-if="view==='report' && isOwner" class="panel">
+
+<div class="card">
+ยอดขายรวม: <b>฿{{salesTotal}}</b>
+</div>
+
+<div class="card">
+จำนวนบิล: <b>{{sales.length}}</b>
+</div>
+
+<h3>ประวัติขาย</h3>
+
+<div v-for="s in sales" class="card small">
+{{s.time}} — ฿{{s.total}}
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+Vue.createApp({
+
+data(){
+return{
+view:'pos',
+successAnim:false,
+editProduct:null,
+cash:0,
+
+// LOGIN
+user: JSON.parse(localStorage.getItem("seafood_user") || "null"),
+
+login:{
+username:'',
+password:''
+},
+
+users:[
+{username:'owner',password:'1234',role:'owner'},
+{username:'staff',password:'1111',role:'staff'}
+],
+
+products:JSON.parse(localStorage.getItem("seafood_products")||"[]"),
+sales:JSON.parse(localStorage.getItem("seafood_sales")||"[]"),
+categories:JSON.parse(localStorage.getItem("seafood_cat")||'["กุ้ง","ปลา","หอย"]'),
+
+cart:[],
+selectedCat:"",
+newCat:"",
+
+form:{name:"",price:0,stock:0,img:"",cat:""}
+}
+},
+
+computed:{
+
+isOwner(){
+return this.user && this.user.role==='owner'
+},
+
+change(){
+return Math.max(0,this.cash-this.total)
+},
+
+filtered(){
+return this.products.filter(p=>
+(!this.selectedCat||p.cat==this.selectedCat)
+)
+},
+
+total(){
+return this.cart.reduce((s,i)=>s+i.price*i.qty,0)
+},
+
+salesTotal(){
+return this.sales.reduce((s,i)=>s+i.total,0)
+}
+
+},
+
+methods:{
+
+loginUser(){
+
+let u = this.users.find(x =>
+x.username===this.login.username &&
+x.password===this.login.password
+)
+
+if(!u){
+alert("เข้าสู่ระบบไม่ถูกต้อง")
+return
+}
+
+this.user=u
+localStorage.setItem("seafood_user",JSON.stringify(u))
+
+this.login.username=''
+this.login.password=''
+},
+
+logout(){
+this.user=null
+localStorage.removeItem("seafood_user")
+},
+
+addCash(amount){
+this.cash = Number(this.cash || 0) + amount
+},
+
+openEdit(p){
+this.editProduct = p
+},
+
+saveEdit(){
+this.editProduct = null
+this.save()
+},
+
+showSuccess(){
+this.successAnim = true
+setTimeout(()=>{
+this.successAnim=false
+},1500)
+},
+
+save(){
+localStorage.setItem("seafood_products",JSON.stringify(this.products))
+localStorage.setItem("seafood_sales",JSON.stringify(this.sales))
+localStorage.setItem("seafood_cat",JSON.stringify(this.categories))
+},
+
+addProduct(){
+if(!this.form.name||!this.form.price)return
+this.products.push({id:Date.now(),...this.form})
+this.form={name:"",price:0,stock:0,img:"",cat:""}
+this.save()
+},
+
+addCat(){
+if(!this.newCat)return
+this.categories.push(this.newCat)
+this.newCat=""
+this.save()
+},
+
+addCart(p){
+if(p.stock<=0)return
+let f=this.cart.find(i=>i.id==p.id)
+if(f)f.qty++
+else this.cart.push({...p,qty:1})
+p.stock--
+this.save()
+},
+
+inc(i){
+let p=this.products.find(x=>x.id==i.id)
+if(p.stock<=0)return
+i.qty++;p.stock--;this.save()
+},
+
+dec(i){
+let p=this.products.find(x=>x.id==i.id)
+i.qty--;p.stock++
+if(i.qty<=0)this.cart=this.cart.filter(x=>x.id!=i.id)
+this.save()
+},
+
+checkout(){
+
+if(this.cash < this.total){
+alert("เงินไม่พอ")
+return
+}
+
+this.sales.unshift({
+time:new Date().toLocaleString(),
+total:this.total
+})
+
+this.cart=[]
+this.cash=0
+this.save()
+this.showSuccess()
+}
+
+}
+
+}).mount("#app")
+
+</script>
+
+</body>
+</html>
